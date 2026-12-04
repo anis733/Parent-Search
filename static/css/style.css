@@ -106,7 +106,8 @@ img {
 }
 
 .brand-icon {
-    font-size: 1.7rem;
+    font-size: 1.45rem;
+    color: var(--primary);
 }
 
 .brand-text {
@@ -201,7 +202,8 @@ img {
 }
 
 .hero-icon {
-    font-size: 3.5rem;
+    font-size: 2.8rem;
+    color: var(--primary);
     margin-bottom: 16px;
     animation: float 3s ease-in-out infinite;
 }
@@ -1045,6 +1047,93 @@ img {
     display: inline-flex;
     align-items: center;
     gap: 4px;
+}
+
+/* Query Highlight */
+mark.query-highlight {
+    background: #FEF08A;
+    color: #854D0E;
+    padding: 1px 4px;
+    border-radius: 4px;
+    font-weight: 700;
+}
+
+/* Relevance Feedback Controls */
+.result-feedback-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    flex-wrap: wrap;
+}
+
+.feedback-label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-right: 4px;
+}
+
+.btn-feedback {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text-light);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-relevant:hover,
+.btn-relevant.active {
+    background: #ECFDF5;
+    border-color: #10B981;
+    color: #047857;
+}
+
+.btn-not-relevant:hover,
+.btn-not-relevant.active {
+    background: #FEF2F2;
+    border-color: #EF4444;
+    color: #B91C1C;
+}
+
+.badge-feedback-boost {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: #D1FAE5;
+    color: #065F46;
+}
+
+.badge-feedback-demote {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: #FEE2E2;
+    color: #991B1B;
+}
+
+.card-boosted {
+    background: #FAFFFD;
+}
+
+.card-demoted {
+    opacity: 0.78;
 }
 
 /* --- About Section --- */

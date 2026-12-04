@@ -24,6 +24,7 @@ from Sastrawi.StopWordRemover.StopWordRemoverFactory import StopWordRemoverFacto
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 INDEX_DIR = os.path.join(BASE_DIR, "index")
 INDEX_BUNDLE_PATH = os.path.join(INDEX_DIR, "index_data.pkl")
+FEEDBACK_PATH = os.path.join(BASE_DIR, "relevance_feedback.json")
 
 # Inisialisasi Stemmer & Stopwords
 stemmer_factory = StemmerFactory()
@@ -75,6 +76,52 @@ def load_index():
         with open(INDEX_BUNDLE_PATH, "rb") as f:
             _INDEX_BUNDLE = pickle.load(f)
     return _INDEX_BUNDLE
+
+def load_relevance_feedback() -> dict:
+    """Memuat data feedback relevansi pengguna dari file JSON."""
+    if not os.path.exists(FEEDBACK_PATH):
+        return {}
+    try:
+        with open(FEEDBACK_PATH, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def save_relevance_feedback(query: str, doc_id: str, status: str) -> dict:
+    """Menyimpan atau memperbarui status relevansi ('relevant', 'not_relevant', 'neutral')."""
+    q_key = query.strip().lower()
+    data = load_relevance_feedback()
+    if q_key not in data:
+        data[q_key] = {}
+
+    if status in ("relevant", "not_relevant"):
+        data[q_key][doc_id] = status
+    else:
+        data[q_key].pop(doc_id, None)
+        if not data[q_key]:
+            data.pop(q_key, None)
+
+    with open(FEEDBACK_PATH, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    return data
+
+
+def _apply_feedback_to_scores(scores: dict, query: str, is_bm25: bool = False) -> dict:
+    """Menyesuaikan skor dokumen berdasarkan feedback relevansi pengguna."""
+    feedback_all = load_relevance_feedback()
+    q_feedback = feedback_all.get(query.strip().lower(), {})
+    if not q_feedback:
+        return {}
+
+    for doc_id in list(scores.keys()):
+        status = q_feedback.get(doc_id)
+        if status == "relevant":
+            scores[doc_id] = scores[doc_id] * 1.5 + (1.0 if is_bm25 else 0.15)
+        elif status == "not_relevant":
+            scores[doc_id] = scores[doc_id] * 0.4
+    return q_feedback
+
 
 def create_snippet(content: str, query_terms: list[str], max_length: int = 180) -> str:
     """Membuat cuplikan (snippet) teks yang menonjolkan kecocokan kueri."""
@@ -151,7 +198,10 @@ def search_tfidf(query: str, top_k: int = 10) -> list[dict]:
                 d_weight = doc_vectors[doc_id].get(term, 0.0)
                 scores[doc_id] += q_weight * d_weight
 
-    # 3. Urutkan berdasarkan skor tertinggi
+    # 3. Terapkan relevance feedback pengguna sebelum pengurutan
+    q_feedback = _apply_feedback_to_scores(scores, query, is_bm25=False)
+
+    # 4. Urutkan berdasarkan skor tertinggi
     ranked_docs = sorted(scores.items(), key=lambda x: x[1], reverse=True)[:top_k]
 
     results = []
@@ -167,7 +217,8 @@ def search_tfidf(query: str, top_k: int = 10) -> list[dict]:
             "snippet": snippet,
             "score": round(score, 4),
             "url": doc_info.get("url", "#"),
-            "source": doc_info.get("source", "Parenting Corpus")
+            "source": doc_info.get("source", "Parenting Corpus"),
+            "feedback": q_feedback.get(doc_id)
         })
 
     return results
@@ -207,6 +258,8 @@ def search_bm25(query: str, top_k: int = 10) -> list[dict]:
             denominator = tf + k1 * (1.0 - b + b * (dl / avg_dl))
             scores[doc_id] += idf * (numerator / denominator)
 
+    q_feedback = _apply_feedback_to_scores(scores, query, is_bm25=True)
+
     ranked_docs = sorted(scores.items(), key=lambda x: x[1], reverse=True)[:top_k]
 
     results = []
@@ -222,7 +275,8 @@ def search_bm25(query: str, top_k: int = 10) -> list[dict]:
             "snippet": snippet,
             "score": round(score, 4),
             "url": doc_info.get("url", "#"),
-            "source": doc_info.get("source", "Parenting Corpus")
+            "source": doc_info.get("source", "Parenting Corpus"),
+            "feedback": q_feedback.get(doc_id)
         })
 
     return results

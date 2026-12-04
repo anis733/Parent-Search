@@ -4,18 +4,23 @@ Flask Web Application
 """
 
 import os
+import re
 import json
 import time
 from flask import Flask, render_template, request, jsonify
+from markupsafe import Markup, escape
 
 app = Flask(__name__)
 
 # Try importing the real search engine; fall back to stubs
 try:
-    from search_engine import search_tfidf, search_bm25
+    from search_engine import search_tfidf, search_bm25, save_relevance_feedback
     SEARCH_ENGINE_AVAILABLE = True
 except ImportError:
     SEARCH_ENGINE_AVAILABLE = False
+
+    def save_relevance_feedback(query, doc_id, status):
+        return {}
 
     def search_tfidf(query, top_k=10):
         """Stub: returns sample results when search_engine.py is not ready."""
@@ -91,6 +96,21 @@ def load_evaluation_results():
     }
 
 
+@app.template_filter("highlight")
+def highlight_query(text, query):
+    """Menandai kata-kata dari query di dalam teks hasil pencarian."""
+    if not text or not query:
+        return text
+    escaped_text = str(escape(text))
+    terms = [t.strip() for t in re.split(r'\s+', query) if len(t.strip()) >= 2]
+    if not terms:
+        return text
+    terms = sorted(set(terms), key=len, reverse=True)
+    pattern = re.compile(r'(' + '|'.join(re.escape(t) for t in terms) + r')', re.IGNORECASE)
+    highlighted = pattern.sub(r'<mark class="query-highlight">\1</mark>', escaped_text)
+    return Markup(highlighted)
+
+
 @app.route("/")
 def index():
     return render_template("index.html")
@@ -127,6 +147,20 @@ def search():
         search_time=search_time,
         top_k=top_k,
     )
+
+
+@app.route("/feedback", methods=["POST"])
+def relevance_feedback():
+    payload = request.get_json(silent=True) or {}
+    query = (payload.get("query") or "").strip()
+    doc_id = (payload.get("doc_id") or "").strip()
+    status = (payload.get("status") or "neutral").strip()
+
+    if not query or not doc_id or status not in ("relevant", "not_relevant", "neutral"):
+        return jsonify({"ok": False, "error": "Data feedback tidak valid"}), 400
+
+    save_relevance_feedback(query, doc_id, status)
+    return jsonify({"ok": True, "query": query, "doc_id": doc_id, "status": status})
 
 
 @app.route("/compare")

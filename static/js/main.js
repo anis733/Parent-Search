@@ -94,6 +94,40 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     }
+
+    // 4. Relevance Feedback Buttons (Relevan / Tidak Relevan)
+    const feedbackButtons = document.querySelectorAll(".btn-feedback");
+    feedbackButtons.forEach(btn => {
+        btn.addEventListener("click", async function () {
+            const query = this.dataset.query;
+            const docId = this.dataset.docId;
+            const action = this.dataset.action;
+            const current = this.dataset.current;
+            const nextStatus = (current === action) ? "neutral" : action;
+
+            this.disabled = true;
+            try {
+                const resp = await fetch("/feedback", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        query: query,
+                        doc_id: docId,
+                        status: nextStatus
+                    })
+                });
+                const data = await resp.json();
+                if (data.ok) {
+                    window.location.reload();
+                } else {
+                    this.disabled = false;
+                }
+            } catch (err) {
+                console.error("Gagal menyimpan feedback:", err);
+                this.disabled = false;
+            }
+        });
+    });
 });
 
 function escapeHtml(str) {

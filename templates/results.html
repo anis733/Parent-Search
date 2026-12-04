@@ -74,6 +74,61 @@
             {% endif %}
         </div>
 
+        {% macro render_card(result, algo_mode, query) %}
+        <div class="result-card {% if algo_mode == 'tfidf' %}card-tfidf{% else %}card-bm25{% endif %} {% if result.feedback == 'relevant' %}card-boosted{% elif result.feedback == 'not_relevant' %}card-demoted{% endif %}">
+            <div class="result-rank {% if algo_mode == 'tfidf' %}rank-tfidf{% else %}rank-bm25{% endif %}">#{{ result.rank }}</div>
+            <div class="result-body">
+                <h3 class="result-title">
+                    <a href="{{ result.url if result.url else '#' }}" target="_blank" rel="noopener">
+                        {{ result.title | highlight(query) }} <i class="fas fa-external-link-alt title-ext-icon"></i>
+                    </a>
+                </h3>
+                <p class="result-snippet">{{ result.snippet | highlight(query) }}</p>
+                <div class="result-meta-info">
+                    {% if algo_mode == 'tfidf' %}
+                    <span class="badge-algo-tag tag-tfidf">
+                        <i class="fas fa-vector-square"></i> Skor TF-IDF: <strong>{{ "%.4f"|format(result.score) }}</strong>
+                    </span>
+                    {% else %}
+                    <span class="badge-algo-tag tag-bm25">
+                        <i class="fas fa-calculator"></i> Skor BM25: <strong>{{ "%.4f"|format(result.score) }}</strong>
+                    </span>
+                    {% endif %}
+                    {% if result.feedback == 'relevant' %}
+                    <span class="badge-feedback-boost"><i class="fas fa-arrow-up"></i> Skor Dinaikkan</span>
+                    {% elif result.feedback == 'not_relevant' %}
+                    <span class="badge-feedback-demote"><i class="fas fa-arrow-down"></i> Skor Diturunkan</span>
+                    {% endif %}
+                    <span class="result-source">
+                        <i class="fas fa-globe"></i> {{ result.source }}
+                    </span>
+                    <span class="result-docid">
+                        <i class="fas fa-file-alt"></i> {{ result.doc_id }}
+                    </span>
+                </div>
+                <div class="result-feedback-actions">
+                    <span class="feedback-label">Apakah hasil ini relevan?</span>
+                    <button type="button"
+                            class="btn-feedback btn-relevant {% if result.feedback == 'relevant' %}active{% endif %}"
+                            data-query="{{ query }}"
+                            data-doc-id="{{ result.doc_id }}"
+                            data-action="relevant"
+                            data-current="{{ result.feedback or '' }}">
+                        <i class="fas fa-thumbs-up"></i> Relevan
+                    </button>
+                    <button type="button"
+                            class="btn-feedback btn-not-relevant {% if result.feedback == 'not_relevant' %}active{% endif %}"
+                            data-query="{{ query }}"
+                            data-doc-id="{{ result.doc_id }}"
+                            data-action="not_relevant"
+                            data-current="{{ result.feedback or '' }}">
+                        <i class="fas fa-thumbs-down"></i> Tidak Relevan
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endmacro %}
+
         {% if algorithm == 'both' %}
         <!-- Side-by-side comparison mode -->
         <div class="results-comparison">
@@ -85,28 +140,7 @@
                 </div>
                 {% if results_tfidf %}
                     {% for result in results_tfidf %}
-                    <div class="result-card card-tfidf">
-                        <div class="result-rank rank-tfidf">#{{ result.rank }}</div>
-                        <div class="result-body">
-                            <h3 class="result-title">
-                                <a href="{{ result.url if result.url else '#' }}" target="_blank" rel="noopener">
-                                    {{ result.title }} <i class="fas fa-external-link-alt title-ext-icon"></i>
-                                </a>
-                            </h3>
-                            <p class="result-snippet">{{ result.snippet }}</p>
-                            <div class="result-meta-info">
-                                <span class="badge-algo-tag tag-tfidf">
-                                    <i class="fas fa-vector-square"></i> Skor TF-IDF: <strong>{{ "%.4f"|format(result.score) }}</strong>
-                                </span>
-                                <span class="result-source">
-                                    <i class="fas fa-globe"></i> {{ result.source }}
-                                </span>
-                                <span class="result-docid">
-                                    <i class="fas fa-file-alt"></i> {{ result.doc_id }}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
+                        {{ render_card(result, 'tfidf', query) }}
                     {% endfor %}
                 {% else %}
                     <div class="no-results">
@@ -124,28 +158,7 @@
                 </div>
                 {% if results_bm25 %}
                     {% for result in results_bm25 %}
-                    <div class="result-card card-bm25">
-                        <div class="result-rank rank-bm25">#{{ result.rank }}</div>
-                        <div class="result-body">
-                            <h3 class="result-title">
-                                <a href="{{ result.url if result.url else '#' }}" target="_blank" rel="noopener">
-                                    {{ result.title }} <i class="fas fa-external-link-alt title-ext-icon"></i>
-                                </a>
-                            </h3>
-                            <p class="result-snippet">{{ result.snippet }}</p>
-                            <div class="result-meta-info">
-                                <span class="badge-algo-tag tag-bm25">
-                                    <i class="fas fa-calculator"></i> Skor BM25: <strong>{{ "%.4f"|format(result.score) }}</strong>
-                                </span>
-                                <span class="result-source">
-                                    <i class="fas fa-globe"></i> {{ result.source }}
-                                </span>
-                                <span class="result-docid">
-                                    <i class="fas fa-file-alt"></i> {{ result.doc_id }}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
+                        {{ render_card(result, 'bm25', query) }}
                     {% endfor %}
                 {% else %}
                     <div class="no-results">
@@ -162,36 +175,7 @@
             {% set results = results_tfidf if results_tfidf else results_bm25 %}
             {% if results %}
                 {% for result in results %}
-                <div class="result-card {% if algorithm == 'tfidf' %}card-tfidf{% else %}card-bm25{% endif %}">
-                    <div class="result-rank {% if algorithm == 'tfidf' %}rank-tfidf{% else %}rank-bm25{% endif %}">
-                        #{{ result.rank }}
-                    </div>
-                    <div class="result-body">
-                        <h3 class="result-title">
-                            <a href="{{ result.url if result.url else '#' }}" target="_blank" rel="noopener">
-                                {{ result.title }} <i class="fas fa-external-link-alt title-ext-icon"></i>
-                            </a>
-                        </h3>
-                        <p class="result-snippet">{{ result.snippet }}</p>
-                        <div class="result-meta-info">
-                            {% if algorithm == 'tfidf' %}
-                            <span class="badge-algo-tag tag-tfidf">
-                                <i class="fas fa-vector-square"></i> Skor TF-IDF (Cosine): <strong>{{ "%.4f"|format(result.score) }}</strong>
-                            </span>
-                            {% else %}
-                            <span class="badge-algo-tag tag-bm25">
-                                <i class="fas fa-calculator"></i> Skor Okapi BM25: <strong>{{ "%.4f"|format(result.score) }}</strong>
-                            </span>
-                            {% endif %}
-                            <span class="result-source">
-                                <i class="fas fa-globe"></i> {{ result.source }}
-                            </span>
-                            <span class="result-docid">
-                                <i class="fas fa-file-alt"></i> {{ result.doc_id }}
-                            </span>
-                        </div>
-                    </div>
-                </div>
+                    {{ render_card(result, algorithm, query) }}
                 {% endfor %}
             {% else %}
                 <div class="no-results">
