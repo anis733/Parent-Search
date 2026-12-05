@@ -49,10 +49,7 @@ uas/
 ├── indexer.py                  # Skrip text preprocessing & inverted indexer
 ├── search_engine.py            # Modul retrieval TF-IDF & Okapi BM25
 ├── evaluator.py                # Skrip evaluasi performa retrieval
-├── generate_pdf_report.py      # Generator laporan PDF (Kelompok_11.pdf)
 ├── evaluation_results.json     # Data hasil evaluasi benchmark
-├── Laporan_Kelompok_11.md      # Laporan lengkap dalam Markdown
-├── Kelompok_11.pdf             # Laporan resmi siap kumpul (PDF)
 └── requirements.txt            # Daftar pustaka dependensi Python
 ```
 
